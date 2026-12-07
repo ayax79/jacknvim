@@ -348,9 +348,40 @@ require('mini.jump2d').setup()
 require('mini.splitjoin').setup()
 require('mini.surround').setup()
 
--- Smart Splits (tmux/nvim pane navigation)
+-- Smart Splits (tmux/rex/nvim pane navigation)
 local smart_splits = require("smart-splits")
-smart_splits.setup({ mux = { backend = "smart-splits-backend-tmux" } })
+
+-- Minimal Rex backend (smart-splits protocol 3.0.0): when the cursor is at the
+-- edge of Neovim's layout, move focus to the neighbouring Rex pane. Rex's
+-- init.lua passes ctrl+hjkl through to Neovim when it is the foreground program.
+-- No resize: Rex can only resize panes through a client action, which the CLI
+-- can't target from inside a pane.
+local rex_backend = {
+    name = "rex",
+    protocol_version = "3.0.0",
+    detect = function()
+        return vim.env.REX_BLOCK ~= nil and vim.env.TMUX == nil
+    end,
+    move = function(direction, opts)
+        local dir = vim.env.REX_BIN_DIR
+        local rex = (dir ~= nil and dir ~= "") and (dir .. "/rex") or "rex"
+        local cmd = { rex, "focus", direction }
+        if opts and opts.at_edge == "wrap" then
+            table.insert(cmd, "--wrap")
+        end
+        local ok, res = pcall(function() return vim.system(cmd):wait() end)
+        return ok and res.code == 0
+    end,
+}
+
+smart_splits.setup({
+    mux = {
+        -- tmux wins inside tmux (including tmux nested in Rex); Rex otherwise.
+        backend = function()
+            return { require("smart-splits-backend-tmux"), rex_backend }
+        end,
+    },
+})
 vim.keymap.set("n", "<C-h>", smart_splits.move_cursor_left, { silent = true, desc = "Navigate left (tmux/nvim)" })
 vim.keymap.set("n", "<C-j>", smart_splits.move_cursor_down, { silent = true, desc = "Navigate down (tmux/nvim)" })
 vim.keymap.set("n", "<C-k>", smart_splits.move_cursor_up, { silent = true, desc = "Navigate up (tmux/nvim)" })
