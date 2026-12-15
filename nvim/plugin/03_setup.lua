@@ -17,10 +17,26 @@ ts.setup({
     -- Directory to install parsers and queries to (prepended to `runtimepath` to have priority)
     install_dir = vim.fn.stdpath('data') .. '/site'
 })
-ts.install({ "comment", "css", "go", "gomod", "gosum", "gotmpl", "gowork",
-    "bash", "html", "json", "lua", "markdown_inline", "markdown", "mermaid", "nix",
-    "nu", "regex", "rust", "scss", "sql", "svelte", "toml",
-    "tsx", "typst", "vue", "zsh", })
+ts.install({ "bash", "comment", "css", "diff", "dockerfile", "gitcommit", "git_rebase",
+    "go", "gomod", "gosum", "gotmpl", "gowork", "groovy", "hcl", "html", "java",
+    "javascript", "json", "lua", "markdown", "markdown_inline", "mermaid", "nix", "nu",
+    "python", "regex", "rust", "scala", "scss", "sql", "svelte", "terraform", "toml",
+    "tsx", "typescript", "typst", "vue", "yaml", "zsh", })
+
+-- The main branch doesn't start highlighting on its own: start it for every
+-- filetype with an installed parser. Indentation stays opt-in because
+-- nvim-treesitter's indentexpr is weaker than the bundled indent scripts for
+-- some languages (python, yaml).
+local ts_indent_fts = { lua = true, nix = true, rust = true }
+vim.api.nvim_create_autocmd("FileType", {
+    group = vim.api.nvim_create_augroup("treesitter-start", { clear = true }),
+    callback = function(ev)
+        if not pcall(vim.treesitter.start, ev.buf) then return end
+        if ts_indent_fts[ev.match] then
+            vim.bo[ev.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+        end
+    end,
+})
 
 -- Blink completion
 require("blink.cmp").setup({

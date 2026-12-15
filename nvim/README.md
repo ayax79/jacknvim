@@ -254,10 +254,34 @@ nvim/
 
 ### Debugger (`<leader>lD`)
 
-| Key           | Mode | Description        |
-| ------------- | ---- | ------------------ |
-| `<leader>lDb` | n    | Toggle Breakpoint  |
-| `<leader>lDu` | n    | Toggle Debugger UI |
+| Key           | Mode | Description            |
+| ------------- | ---- | ---------------------- |
+| `<leader>lDb` | n    | Toggle Breakpoint      |
+| `<leader>lDB` | n    | Conditional Breakpoint |
+| `<leader>lDc` | n    | Continue / Start       |
+| `<leader>lDn` | n    | Step Over              |
+| `<leader>lDi` | n    | Step Into              |
+| `<leader>lDo` | n    | Step Out               |
+| `<leader>lDC` | n    | Run to Cursor          |
+| `<leader>lDp` | n    | Pause                  |
+| `<leader>lDl` | n    | Run Last               |
+| `<leader>lDt` | n    | Terminate              |
+| `<leader>lDu` | n    | Toggle Debugger UI     |
+
+### Neotest (`<leader>T`)
+
+| Key          | Mode | Description         |
+| ------------ | ---- | ------------------- |
+| `<leader>Tt` | n    | Run Nearest Test    |
+| `<leader>Tf` | n    | Run File            |
+| `<leader>Ta` | n    | Run All (cwd)       |
+| `<leader>Td` | n    | Debug Nearest (DAP) |
+| `<leader>Tl` | n    | Run Last            |
+| `<leader>Tx` | n    | Stop                |
+| `<leader>Ts` | n    | Toggle Summary      |
+| `<leader>To` | n    | Show Output         |
+| `<leader>TO` | n    | Toggle Output Panel |
+| `<leader>Tw` | n    | Toggle Watch (file) |
 
 ### Trouble (`<leader>o`)
 
