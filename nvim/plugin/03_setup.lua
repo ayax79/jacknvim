@@ -367,11 +367,22 @@ require('mini.surround').setup()
 -- Smart Splits (tmux/rex/nvim pane navigation)
 local smart_splits = require("smart-splits")
 
--- Minimal Rex backend (smart-splits protocol 3.0.0): when the cursor is at the
--- edge of Neovim's layout, move focus to the neighbouring Rex pane. Rex's
--- init.lua passes ctrl+hjkl through to Neovim when it is the foreground program.
--- No resize: Rex can only resize panes through a client action, which the CLI
--- can't target from inside a pane.
+-- Run the rex CLI (REX_BIN_DIR when Rex sets it, else PATH); true on exit 0.
+local function rex_run(args)
+    local dir = vim.env.REX_BIN_DIR
+    local cmd = { (dir ~= nil and dir ~= "") and (dir .. "/rex") or "rex" }
+    vim.list_extend(cmd, args)
+    local ok, res = pcall(function() return vim.system(cmd):wait() end)
+    return ok and res.code == 0
+end
+
+-- Minimal Rex backend (smart-splits protocol 3.0.0). Rex's init.lua passes
+-- ctrl+hjkl / alt+hjkl through to Neovim when it is the foreground program.
+-- move: at the edge of Neovim's layout, `rex focus` the neighbouring Rex pane.
+-- resize: run the `smart_splits_resize` action from the dotfiles Rex init.lua
+-- through `rex do`; smart-splits calls it only when the Neovim window spans
+-- the axis. opts.amount is ignored: Rex resizes by a fraction of the split,
+-- matching alt+hjkl on non-Neovim panes.
 local rex_backend = {
     name = "rex",
     protocol_version = "3.0.0",
@@ -379,14 +390,15 @@ local rex_backend = {
         return vim.env.REX_BLOCK ~= nil and vim.env.TMUX == nil
     end,
     move = function(direction, opts)
-        local dir = vim.env.REX_BIN_DIR
-        local rex = (dir ~= nil and dir ~= "") and (dir .. "/rex") or "rex"
-        local cmd = { rex, "focus", direction }
+        local args = { "focus", direction }
         if opts and opts.at_edge == "wrap" then
-            table.insert(cmd, "--wrap")
+            table.insert(args, "--wrap")
         end
-        local ok, res = pcall(function() return vim.system(cmd):wait() end)
-        return ok and res.code == 0
+        return rex_run(args)
+    end,
+    -- Pass -b so the resize targets Neovim's own pane even if Rex focus moved.
+    resize = function(direction)
+        return rex_run({ "do", "-b", vim.env.REX_BLOCK, "smart_splits_resize", "direction=" .. direction })
     end,
 }
 
